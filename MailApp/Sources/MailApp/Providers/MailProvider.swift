@@ -44,14 +44,14 @@ enum MailProvider: String, CaseIterable, Identifiable, Codable {
     /// Gmail und Hotmail verlangen OAuth2; Strato und GMX funktionieren mit Passwort.
     var auth: AuthMethod {
         switch self {
-        case .gmail, .hotmail: .oauth2
-        case .strato, .gmx: .password
+        case .hotmail: .oauth2
+        case .gmail, .strato, .gmx: .password  // Gmail: App-Passwort (reicht für internes TestFlight)
         }
     }
 
     var setupHint: String {
         switch self {
-        case .gmail: "Anmeldung über Google (OAuth). Alternativ App-Passwort bei aktivierter 2-Faktor-Authentifizierung."
+        case .gmail: "2-Faktor-Authentifizierung aktivieren, unter Google-Konto > Sicherheit > App-Passwörter ein Passwort erstellen und hier eintragen."
         case .strato: "Mailadresse und Passwort. Bei eigener Domain: Postfach-Passwort aus dem Strato-Kundenservice."
         case .gmx: "In GMX unter Einstellungen > POP3/IMAP Abruf per IMAP erlauben. Evtl. App-Passwort nötig."
         case .hotmail: "Anmeldung über Microsoft (OAuth). Passwort-Login ist bei Microsoft abgeschaltet."
