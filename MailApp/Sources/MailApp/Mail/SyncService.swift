@@ -10,18 +10,28 @@ final class SyncService {
         self.context = context; self.makeClient = makeClient
     }
 
-    func credential(for account: Account) -> Credential? {
+    /// Konten, bei denen sich der Nutzer neu anmelden muss (z. B. Google-Token nach 7 Tagen abgelaufen).
+    private(set) var needsReauth: Set<UUID> = []
+
+    func credential(for account: Account) async throws -> Credential? {
         switch account.provider.auth {
         case .password:
-            Keychain.load("pw.\(account.id)").map(Credential.password)
+            return Keychain.load("pw.\(account.id)").map(Credential.password)
         case .oauth2:
-            // TODO: Ablauf prüfen, bei Bedarf OAuthService.refresh aufrufen
-            Keychain.load("access.\(account.id)").map(Credential.oauthAccessToken)
+            return .oauthAccessToken(try await TokenStore.validAccessToken(for: account))
         }
     }
 
     func sync(_ account: Account) async throws {
-        guard let cred = credential(for: account) else { return }
+        let cred: Credential
+        do {
+            guard let c = try await credential(for: account) else { return }
+            cred = c
+            needsReauth.remove(account.id)
+        } catch TokenStore.TokenError.needsReauth {
+            needsReauth.insert(account.id)
+            return
+        }
         let client = makeClient()
         try await client.connect(imap: account.provider.imap, user: account.email, credential: cred)
         for name in try await client.listFolders() {

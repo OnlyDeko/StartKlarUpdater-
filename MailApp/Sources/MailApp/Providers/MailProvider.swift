@@ -44,14 +44,14 @@ enum MailProvider: String, CaseIterable, Identifiable, Codable {
     /// Gmail und Hotmail verlangen OAuth2; Strato und GMX funktionieren mit Passwort.
     var auth: AuthMethod {
         switch self {
-        case .hotmail: .oauth2
-        case .gmail, .strato, .gmx: .password  // Gmail: App-Passwort (reicht für internes TestFlight)
+        case .gmail, .hotmail: .oauth2
+        case .strato, .gmx: .password
         }
     }
 
     var setupHint: String {
         switch self {
-        case .gmail: "2-Faktor-Authentifizierung aktivieren, unter Google-Konto > Sicherheit > App-Passwörter ein Passwort erstellen und hier eintragen."
+        case .gmail: "Anmeldung über Google. Im Testmodus muss die Adresse als Testnutzer eingetragen sein; nach 7 Tagen ist eine neue Anmeldung nötig."
         case .strato: "Mailadresse und Passwort. Bei eigener Domain: Postfach-Passwort aus dem Strato-Kundenservice."
         case .gmx: "In GMX unter Einstellungen > POP3/IMAP Abruf per IMAP erlauben. Evtl. App-Passwort nötig."
         case .hotmail: "Anmeldung über Microsoft (OAuth). Passwort-Login ist bei Microsoft abgeschaltet."
@@ -65,8 +65,10 @@ enum MailProvider: String, CaseIterable, Identifiable, Codable {
             OAuthConfig(
                 authorizeURL: "https://accounts.google.com/o/oauth2/v2/auth",
                 tokenURL: "https://oauth2.googleapis.com/token",
-                clientID: "DEINE_GOOGLE_IOS_CLIENT_ID",
-                redirectURI: "com.example.mailapp:/oauth",
+                // iOS-Client aus der Google Cloud Console, z. B. "123-abc.apps.googleusercontent.com"
+                clientID: GoogleOAuth.clientID,
+                // Umgedrehte Client-ID als URL-Schema (auch in Info.plist > URL Types eintragen)
+                redirectURI: GoogleOAuth.redirectURI,
                 scopes: ["https://mail.google.com/"])
         case .hotmail:
             OAuthConfig(
@@ -87,4 +89,13 @@ struct OAuthConfig {
     let clientID: String
     let redirectURI: String
     let scopes: [String]
+}
+
+/// Hier die Google-Client-ID eintragen. Der Rest wird daraus abgeleitet.
+enum GoogleOAuth {
+    static let clientID = "DEINE_ID.apps.googleusercontent.com"
+    static var reversedClientID: String {
+        clientID.split(separator: ".").reversed().joined(separator: ".")
+    }
+    static var redirectURI: String { "\(reversedClientID):/oauth2redirect" }
 }
